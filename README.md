@@ -91,6 +91,10 @@ A porta padrão é a **8787** (campo `port` do `config.json`; reinicie o servido
 - O túnel remoto (cloudflared quick tunnel) gera um endereço novo a cada reinicialização do computador.
 - O monitor virtual depende de um driver de terceiros (Virtual Display Driver); em alguns PCs pode ser necessário ajustar resolução/posição nas Configurações de Exibição do Windows.
 
+## Inspiração e créditos
+
+O Streampad foi inspirado no projeto apresentado por Gabriel Rocha ([@techgabs](https://www.instagram.com/techgabs)) neste vídeo: https://www.instagram.com/reel/Df0Ix_uyvcF/ — ele distribui a aplicação gratuitamente para quem pede nos comentários e me enviou os arquivos pelo Instagram. Como o projeto original não está no GitHub, não foi possível fazer um fork; esta é uma versão bastante modificada a partir daquela ideia, otimizada para Windows, compatível com iPads ainda mais antigos e com suporte a segunda tela estendida. Todos os créditos pela ideia original são dele.
+
 ## Licença
 
-Este projeto é distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para detalhes.
+Este projeto é distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para detalhes. A licença MIT cobre as modificações e o código deste repositório; o projeto original que inspirou o Streampad pertence ao seu autor (ver [Inspiração e créditos](#inspiração-e-créditos)).
