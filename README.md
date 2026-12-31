@@ -88,3 +88,7 @@ A porta padrão é a **8787** (campo `port` do `config.json`; reinicie o servido
 - O endereço do iPad usa o IP local do PC; se o roteador trocar esse IP, abra `http://localhost:8787/setup` no computador para ver o novo endereço (reservar o IP do PC no roteador evita isso).
 - O túnel remoto (cloudflared quick tunnel) gera um endereço novo a cada reinicialização do computador.
 - O monitor virtual depende de um driver de terceiros (Virtual Display Driver); em alguns PCs pode ser necessário ajustar resolução/posição nas Configurações de Exibição do Windows.
+
+## Licença
+
+Este projeto é distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para detalhes.
