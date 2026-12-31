@@ -1,0 +1,1289 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Streampad</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Streampad">
+<style>
+* { -webkit-box-sizing: border-box; box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+html, body { height: 100%; margin: 0; }
+body { background: #0e0f12; color: #e8e9ec; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; overflow: hidden; }
+
+/* Topo e abas */
+#top { position: absolute; top: 0; left: 0; right: 0; height: 76px; padding: 26px 28px 0; display: -webkit-flex; display: flex; -webkit-justify-content: flex-start; justify-content: flex-start; -webkit-align-items: center; align-items: center; }
+#tabs { white-space: nowrap; }
+.tab { display: inline-block; padding: 9px 15px; margin-right: 6px; border-radius: 20px; font-size: 16px; color: #9a9da6; background: #1a1c21; cursor: pointer; -webkit-transition: background .12s, color .12s; transition: background .12s, color .12s; }
+.tab.on { background: #2f6fed; color: #fff; }
+
+/* Conteúdo principal (ocupa até a borda inferior) */
+#main { position: absolute; top: 76px; bottom: 0; left: 0; right: 0; overflow-y: scroll; -webkit-overflow-scrolling: touch; padding: 14px 28px 26px; }
+
+/* Gadgets em Flexbox para iPad mini 2 */
+#gadgets { display: none; width: 100%; margin-bottom: 20px; }
+#gadgets.show { display: block; }
+.gad { background: #1a1c21; border-radius: 20px; overflow: hidden; -webkit-box-sizing: border-box; box-sizing: border-box; }
+body.wall .gad { background: rgba(20,22,26,.72); }
+
+/* Linha 1 de gadgets: Tudo na mesma linha (data/hora, clima, pc, notas) */
+#row-top { display: -webkit-flex; display: flex; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; width: 100%; margin: 0 -6px 14px; }
+#row-top .gad { margin: 0 6px; height: 146px; }
+
+#g-clock { -webkit-flex: 0 0 160px; flex: 0 0 160px; text-align: center; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; padding: 10px 12px; }
+#g-time { font-size: 42px; font-weight: 200; line-height: 1; margin: 0; }
+#g-date { font-size: 12px; color: #9a9da6; margin-top: 8px; line-height: 1.25; }
+
+#g-wx { -webkit-flex: 1 1 300px; flex: 1 1 300px; min-width: 240px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 10px 14px; }
+#wx-now { -webkit-flex: 0 0 140px; flex: 0 0 140px; min-width: 120px; }
+#wx-top { white-space: nowrap; }
+#wx-ico { font-size: 32px; vertical-align: middle; margin-right: 6px; }
+#wx-temp { font-size: 38px; font-weight: 200; vertical-align: middle; }
+#wx-city { font-size: 14px; color: #e8e9ec; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#wx-desc { font-size: 12px; color: #9a9da6; margin-top: 2px; }
+#wx-days { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; }
+.wx-day { -webkit-flex: 1 1 0%; flex: 1 1 0%; text-align: center; font-size: 12px; color: #c9cbd1; min-width: 0; }
+.wx-day .e { font-size: 22px; margin: 4px 0 2px; }
+.wx-day .r { color: #9a9da6; font-size: 11px; margin-top: 2px; }
+#wx-msg { color: #8b8e97; font-size: 13px; line-height: 1.4; }
+
+#g-sys { -webkit-flex: 0 0 200px; flex: 0 0 200px; padding: 12px 14px; }
+#g-sys h3, #g-note h3 { margin: 0 0 8px; font-size: 11px; font-weight: 600; color: #9a9da6; text-transform: uppercase; letter-spacing: .05em; }
+.srow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 7px; font-size: 12px; }
+.sl { width: 56px; color: #c9cbd1; }
+.sbar { -webkit-flex: 1; flex: 1; height: 6px; border-radius: 3px; background: #2a2d35; overflow: hidden; }
+.sbar i { display: block; height: 100%; width: 0; background: #2f6fed; border-radius: 3px; -webkit-transition: width .4s; transition: width .4s; }
+.sv { width: 84px; text-align: right; color: #9a9da6; font-size: 11px; white-space: nowrap; }
+
+#g-note { -webkit-flex: 0 0 190px; flex: 0 0 190px; padding: 12px 14px; }
+#note { width: 100%; height: 90px; background: transparent; border: 0; color: #e8e9ec; font-size: 13px; line-height: 1.35; resize: none; font-family: inherit; padding: 0; outline: none; -webkit-appearance: none; }
+
+/* Linha 2 de gadgets: Foto mais larga + Controle Remoto de TV ao lado (sem crescer para baixo) */
+#row-mid { display: -webkit-flex; display: flex; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; width: 100%; margin: 0 -6px 16px; }
+#row-mid .gad { margin: 0 6px; }
+
+#g-photo { width: 420px; height: 340px; min-width: 340px; padding: 0; position: relative; overflow: hidden; border-radius: 26px; }
+.ph { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center; border-radius: 26px; opacity: 0; -webkit-transform: translateZ(0); transform: translateZ(0); -webkit-transition: opacity 1.2s; transition: opacity 1.2s; }
+.ph.on { opacity: 1; }
+#ph-empty { position: absolute; top: 50%; left: 16px; right: 16px; -webkit-transform: translateY(-50%); transform: translateY(-50%); text-align: center; color: #8b8e97; font-size: 14px; line-height: 1.45; }
+
+/* Controle Remoto estilo TV */
+#g-remote { -webkit-flex: 1 1 320px; flex: 1 1 320px; min-width: 280px; height: 340px; padding: 16px 20px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: space-between; justify-content: space-between; border-radius: 26px; }
+.rem-head { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; width: 100%; }
+.rem-title { font-size: 12px; font-weight: 600; color: #9a9da6; text-transform: uppercase; letter-spacing: .06em; margin: 4px 8px 4px 0; }
+.rem-top-btns { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.rem-sm-btn { background: #2a2d35; color: #d7d9de; border-radius: 12px; padding: 7px 12px; font-size: 13px; margin: 3px 0 3px 6px; cursor: pointer; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.rem-sm-btn:first-child { margin-left: 0; }
+.rem-sm-btn:active, .rem-sm-btn.tap { background: #3a3e48; -webkit-transform: scale(.95); transform: scale(.95); }
+.rem-sm-btn svg { width: 15px; height: 15px; margin-right: 5px; fill: currentColor; }
+.rem-sm-btn.pwr { color: #f87171; }
+
+.rem-center-area { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; width: 100%; -webkit-flex: 1; flex: 1; padding: 6px 0; }
+
+/* D-Pad do controle */
+.rem-dpad { width: 204px; height: 204px; background: #252830; border-radius: 102px; position: relative; box-shadow: inset 0 2px 8px rgba(0,0,0,.4), 0 6px 16px rgba(0,0,0,.3); }
+.rem-dbtn { position: absolute; background: transparent; border: none; color: #e8e9ec; cursor: pointer; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; font-size: 11px; font-weight: 600; padding: 0; outline: none; }
+.rem-dbtn:active, .rem-dbtn.tap { color: #2f6fed; -webkit-transform: scale(.93); transform: scale(.93); }
+.rem-dbtn svg { width: 24px; height: 24px; fill: currentColor; }
+.rem-dup { top: 6px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); width: 78px; height: 56px; }
+.rem-ddown { bottom: 6px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); width: 78px; height: 56px; }
+.rem-dleft { top: 50%; left: 6px; -webkit-transform: translateY(-50%); transform: translateY(-50%); width: 56px; height: 78px; }
+.rem-dright { top: 50%; right: 6px; -webkit-transform: translateY(-50%); transform: translateY(-50%); width: 56px; height: 78px; }
+.rem-dcenter { top: 50%; left: 50%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); width: 68px; height: 68px; background: #1a1c21; border-radius: 34px; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
+.rem-dcenter svg { width: 28px; height: 28px; margin-left: 2px; }
+
+#bar { display: none; }
+
+/* Grade de favoritos alinhada com as fileiras de cima */
+#grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; width: 100%; margin: 0 -6px; }
+.tile { -webkit-flex: 1 1 0%; flex: 1 1 0%; min-width: 0; margin: 0 6px; background: #1a1c21; border-radius: 20px; padding: 18px 8px 14px; text-align: center; cursor: pointer; -webkit-transition: -webkit-transform .12s, background .12s; transition: transform .12s, background .12s; }
+.tile:active, .tile.tap { -webkit-transform: scale(.93); transform: scale(.93); background: #2a2d35; }
+.tile.missing { opacity: .4; }
+.ico { width: 76px; height: 76px; margin: 0 auto 10px; border-radius: 18px; display: block; }
+.letter { line-height: 76px; font-size: 34px; font-weight: 600; color: #fff; }
+.name { font-size: 14px; line-height: 1.25; height: 35px; overflow: hidden; padding: 0 4px; color: #d7d9de; }
+
+#grid.sz-s .tile { padding: 12px 6px 10px; }
+#grid.sz-s .ico { width: 56px; height: 56px; border-radius: 14px; }
+#grid.sz-s .letter { line-height: 56px; font-size: 26px; }
+#grid.sz-s .name { font-size: 13px; }
+
+#grid.sz-l .tile { padding: 22px 10px 18px; }
+#grid.sz-l .ico { width: 104px; height: 104px; border-radius: 24px; }
+#grid.sz-l .letter { line-height: 104px; font-size: 46px; }
+#grid.sz-l .name { font-size: 16px; height: 40px; }
+
+#empty { color: #8b8e97; font-size: 17px; line-height: 1.5; padding: 30px 6px; display: none; }
+
+/* Barra inferior */
+#bar { position: absolute; bottom: 0; left: 0; right: 0; height: 104px; padding: 16px 28px 28px; background: #0e0f12; border-top: 1px solid #1d1f25; display: -webkit-flex; display: flex; }
+.act { -webkit-flex: 1; flex: 1; margin: 0 6px; border-radius: 16px; background: #1a1c21; font-size: 16px; line-height: 60px; text-align: center; color: #d7d9de; cursor: pointer; -webkit-transition: -webkit-transform .12s, background .12s; transition: transform .12s, background .12s; }
+.act:active { -webkit-transform: scale(.95); transform: scale(.95); background: #2a2d35; }
+
+/* Toast */
+#toast { position: absolute; left: 50%; bottom: 124px; -webkit-transform: translateX(-50%); transform: translateX(-50%); background: #2f6fed; color: #fff; padding: 10px 22px; border-radius: 22px; font-size: 16px; opacity: 0; -webkit-transition: opacity .25s; transition: opacity .25s; pointer-events: none; white-space: nowrap; z-index: 30; }
+#toast.err { background: #c2410c !important; }
+#toast.show { opacity: 1; }
+
+/* Aba Tela (Segunda Tela do Windows) */
+#screen { display: none; position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: #000; overflow: hidden; }
+#shot { position: absolute; top: 0; left: 0; -webkit-touch-callout: none; display: block; }
+#sidehandle { display: none; position: absolute; right: 0; top: 50%; margin-top: -40px; width: 28px; height: 80px; line-height: 78px; text-align: center; font-size: 26px; color: #c9cbd1; background: rgba(26,28,33,.6); border-radius: 14px 0 0 14px; z-index: 12; cursor: pointer; -webkit-transition: right .25s; transition: right .25s; }
+body.full #sidehandle { display: block; }
+#sidebar { position: absolute; top: 0; bottom: 0; right: 0; width: 108px; background: rgba(16,18,22,.9); z-index: 13; -webkit-transform: translateX(110%); transform: translateX(110%); -webkit-transition: -webkit-transform .25s; transition: transform .25s; overflow-y: scroll; -webkit-overflow-scrolling: touch; padding: 30px 0; text-align: center; }
+body.full.side #sidebar { -webkit-transform: none; transform: none; }
+body.full.side #sidehandle { right: 108px; }
+#sidebar .mini { display: block; margin: 0 auto 12px; }
+#sidebtns { border-top: 1px solid rgba(255,255,255,.12); margin: 6px 12px 0; padding-top: 12px; }
+#sidebtns span { display: block; margin-bottom: 8px; padding: 11px 0; border-radius: 12px; background: #2a2d35; font-size: 13px; color: #e8e9ec; cursor: pointer; }
+#sidebtns span.on { background: #2f6fed; color: #fff; }
+
+#kbd { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; }
+#keyrow { display: none; position: absolute; top: 14px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); z-index: 14; white-space: nowrap; background: rgba(16,18,22,.9); border-radius: 16px; padding: 6px; }
+body.keys #keyrow { display: block; }
+#keyrow span { display: inline-block; min-width: 46px; padding: 10px 12px; margin: 0 3px; border-radius: 10px; background: #2a2d35; font-size: 15px; text-align: center; cursor: pointer; }
+#keyrow span:active { background: #2f6fed; }
+
+#cur { display: none; position: absolute; width: 22px; height: 22px; pointer-events: none; z-index: 5; }
+#disp span.sep { margin-left: 14px; }
+#disp { position: absolute; left: 28px; bottom: 24px; }
+#disp span { display: inline-block; padding: 8px 16px; margin-right: 8px; border-radius: 18px; font-size: 15px; background: rgba(26,28,33,.85); color: #c9cbd1; cursor: pointer; }
+#disp span.on { background: #2f6fed; color: #fff; }
+#smsg { position: absolute; top: 40%; left: 40px; right: 40px; text-align: center; color: #8b8e97; font-size: 17px; line-height: 1.5; }
+
+body.full #top, body.full #bar, body.full #disp { display: none; }
+body.full #main { top: 0; bottom: 0; }
+
+/* Aba Configurações */
+#custom { display: none; max-width: 760px; }
+#custom h2 { font-size: 15px; font-weight: 600; color: #9a9da6; text-transform: uppercase; letter-spacing: .04em; margin: 26px 0 10px; }
+#custom h2:first-child { margin-top: 4px; }
+.row { background: #1a1c21; border-radius: 14px; padding: 10px 10px 10px 16px; margin-bottom: 8px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.row .rn { -webkit-flex: 1; flex: 1; font-size: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.row .rk { font-size: 13px; color: #8b8e97; margin: 0 12px; }
+
+.btn { display: inline-block; background: #2a2d35; color: #e8e9ec; border-radius: 12px; padding: 10px 16px; font-size: 15px; margin-left: 6px; min-width: 44px; text-align: center; cursor: pointer; }
+.btn:active { background: #3a3e48; }
+.btn.pri { background: #2f6fed; color: #fff; }
+.btn.on { background: #2f6fed; color: #fff; }
+.btns { margin-top: 12px; }
+.btns .btn { margin: 0 8px 8px 0; }
+
+#siteform { display: none; background: #1a1c21; border-radius: 14px; padding: 14px; margin-top: 4px; }
+#siteform input { display: block; width: 100%; background: #0e0f12; border: 1px solid #2a2d35; border-radius: 10px; color: #e8e9ec; font-size: 16px; padding: 11px 12px; margin-bottom: 10px; -webkit-appearance: none; }
+.field { background: #1a1c21; border: 1px solid #2a2d35; border-radius: 10px; color: #e8e9ec; font-size: 16px; padding: 11px 12px; width: 300px; max-width: 60%; vertical-align: middle; -webkit-appearance: none; }
+.sw { display: inline-block; width: 44px; height: 44px; border-radius: 22px; margin: 0 12px 8px 0; border: 3px solid transparent; cursor: pointer; }
+.sw.on { border-color: #fff; }
+
+.hint { color: #8b8e97; font-size: 15px; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap; word-break: break-word; -webkit-user-select: text; user-select: text; }
+.hint b { color: #e8e9ec; }
+#diag { color: #8b8e97; font-size: 15px; line-height: 1.5; word-break: break-all; }
+
+/* Wallpaper */
+body.wall { background-size: cover; background-position: center; background-repeat: no-repeat; }
+body.wall .tile, body.wall .tab, body.wall .act, body.wall .row { background: rgba(20,22,26,.72); }
+body.wall .tab.on { background: #2f6fed; }
+body.wall #bar { background: rgba(14,15,18,.55); border-top-color: transparent; }
+
+/* Dock inferior quando a Home for a tela do PC */
+#favbar { display: none; position: absolute; bottom: 0; left: 0; right: 0; height: 104px; padding: 4px 24px 0; text-align: center; white-space: nowrap; overflow-x: scroll; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+#dock { display: inline-block; background: rgba(48,51,60,.72); border: 1px solid rgba(255,255,255,.08); border-radius: 22px; padding: 9px 10px 5px 14px; }
+.dsep { display: inline-block; vertical-align: top; width: 1px; height: 50px; margin: 0 12px 0 6px; background: rgba(255,255,255,.18); }
+body.homebar #bar { display: none; }
+body.homebar #favbar { display: block; }
+body.full #favbar { display: none; }
+
+.mini { display: inline-block; vertical-align: top; width: 78px; text-align: center; margin-right: 4px; cursor: pointer; }
+.mini:active { opacity: .6; }
+.mini.missing { opacity: .4; }
+.mini .ico { width: 50px; height: 50px; border-radius: 12px; margin: 0 auto 5px; }
+.mini .letter { line-height: 50px; font-size: 22px; }
+.mini .txt { background: rgba(20,22,26,.8); color: #d7d9de; font-size: 12px; line-height: 50px; }
+.mini .name { font-size: 11px; height: 14px; line-height: 14px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+
+#wallfile, #photofile { position: absolute; left: -999px; width: 1px; height: 1px; opacity: 0; }
+#sitewhere { margin-bottom: 10px; }
+#sitewhere .btn { margin: 0 8px 0 0; }
+
+/* Picker modal */
+#picker { display: none; position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,.7); z-index: 20; }
+#pbox { position: absolute; top: 60px; bottom: 60px; left: 50%; width: 520px; max-width: 90%; -webkit-transform: translateX(-50%); transform: translateX(-50%); background: #16181c; border-radius: 20px; overflow: hidden; }
+#phead { height: 60px; padding: 0 12px 0 20px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; border-bottom: 1px solid #23262d; }
+#ptitle { -webkit-flex: 1; flex: 1; font-size: 18px; font-weight: 600; }
+#plist { position: absolute; top: 60px; bottom: 0; left: 0; right: 0; overflow-y: scroll; -webkit-overflow-scrolling: touch; padding: 8px 12px; }
+.pitem { padding: 14px 10px; font-size: 16px; border-bottom: 1px solid #1f2228; cursor: pointer; }
+.pitem:active { background: #23262d; }
+</style>
+</head>
+<body ontouchstart="">
+<div id="top">
+  <div id="tabs">
+    <span class="tab on" data-tab="favorites">In&iacute;cio</span><span class="tab" data-tab="screen">Tela</span><span class="tab" data-tab="custom">Configura&ccedil;&otilde;es</span>
+  </div>
+</div>
+<div id="main">
+  <div id="gadgets">
+    <!-- Linha 1: Data/Hora, Clima, Estatisticas do PC e Nota Rapida (todos na mesma linha) -->
+    <div id="row-top">
+      <div class="gad" id="g-clock">
+        <div id="g-time"></div>
+        <div id="g-date"></div>
+      </div>
+      <div class="gad" id="g-wx">
+        <div id="wx-msg">Defina sua cidade em Configura&ccedil;&otilde;es para ver a previs&atilde;o do tempo.</div>
+        <div id="wx-now" style="display:none">
+          <div id="wx-top"><span id="wx-ico"></span><span id="wx-temp"></span></div>
+          <div id="wx-city"></div>
+          <div id="wx-desc"></div>
+        </div>
+        <div id="wx-days" style="display:none"></div>
+      </div>
+      <div class="gad" id="g-sys">
+        <h3>Computador</h3>
+        <div class="srow"><span class="sl">CPU</span><span class="sbar"><i id="cpu-b"></i></span><span class="sv" id="cpu-t">&mdash;</span></div>
+        <div class="srow"><span class="sl">Mem&oacute;ria</span><span class="sbar"><i id="mem-b"></i></span><span class="sv" id="mem-t">&mdash;</span></div>
+        <div class="srow"><span class="sl">Disco</span><span class="sbar"><i id="disk-b"></i></span><span class="sv" id="disk-t">&mdash;</span></div>
+      </div>
+      <div class="gad" id="g-note">
+        <h3>Nota r&aacute;pida</h3>
+        <textarea id="note" placeholder="Toque para escrever..." autocorrect="off"></textarea>
+      </div>
+    </div>
+
+    <!-- Linha 2: Slide de fotos quadrado maior + Controle remoto de TV ao lado -->
+    <div id="row-mid">
+      <div class="gad" id="g-photo">
+        <div class="ph" id="ph-a"></div>
+        <div class="ph" id="ph-b"></div>
+        <div id="ph-empty">Adicione fotos em Configura&ccedil;&otilde;es para ver um slideshow aqui.</div>
+      </div>
+      <div class="gad" id="g-remote">
+        <div class="rem-head">
+          <span class="rem-title">Controle</span>
+          <div class="rem-top-btns">
+            <span class="rem-sm-btn" data-act="mission" title="Janelas (Alt+Tab)">
+              <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H5v-4h9v4zm0-6H5V7h9v4zm5 6h-4v-4h4v4zm0-6h-4V7h4v4z"/></svg>
+              <span>Janelas</span>
+            </span>
+            <span class="rem-sm-btn" data-act="mute" title="Mudo">
+              <svg viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+              <span>Mudo</span>
+            </span>
+            <span class="rem-sm-btn pwr" data-act="display_off" title="Apagar Tela">
+              <svg viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A7.92 7.92 0 0 1 20 12c0 4.42-3.58 8-8 8s-8-3.58-8-8c0-2.48 1.13-4.7 2.92-6.17L5.5 4.41C3.34 6.23 2 8.96 2 12c0 5.52 4.48 10 10 10s10-4.48 10-10c0-3.04-1.34-5.77-3.17-7.59z"/></svg>
+              <span>Tela</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="rem-center-area">
+          <div class="rem-dpad">
+            <div class="rem-dbtn rem-dup" data-act="vol_up" title="Volume +">
+              <svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></svg>
+              <span>VOL +</span>
+            </div>
+            <div class="rem-wmid">
+              <div class="rem-dbtn rem-dleft" data-act="prev_track" title="Anterior">
+                <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+              </div>
+              <div class="rem-dbtn rem-dcenter" data-act="play_pause" title="Play / Pause">
+                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </div>
+              <div class="rem-dbtn rem-dright" data-act="next_track" title="Pr&oacute;ximo">
+                <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+              </div>
+            </div>
+            <div class="rem-dbtn rem-ddown" data-act="vol_down" title="Volume -">
+              <span>VOL &minus;</span>
+              <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="grid"></div><div id="empty"></div>
+  <div id="screen"><div id="smsg">Carregando a tela do computador...</div><img id="shot" alt=""><svg id="cur" viewBox="0 0 22 22"><path d="M3 2 L3 17 L7 13.5 L10 20 L12.6 18.9 L9.6 12.5 L15 12.5 Z" fill="#fff" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/></svg>
+    <div id="disp"><span id="disp-btns"></span><span id="touchbtn" class="sep">Toque: desligado</span><span id="keybtn">Teclado</span><span id="fullbtn">Tela cheia</span></div>
+  </div>
+  <div id="custom">
+    <h2>Favoritos (at&eacute; 6)</h2>
+    <div id="favlist"></div>
+    <div class="btns"><span class="btn" id="addapp">+ App</span><span class="btn" id="addshort">+ Atalho</span><span class="btn" id="addsite">+ Site</span></div>
+    <div id="siteform">
+      <input id="sitename" type="text" placeholder="Nome (ex.: YouTube Studio)" autocomplete="off" autocorrect="off">
+      <input id="siteurl" type="url" placeholder="Endere&ccedil;o (ex.: https://studio.youtube.com)" autocomplete="off" autocorrect="off" autocapitalize="off">
+      <div id="sitewhere"><span class="btn on" data-v="pc">Abrir no computador</span><span class="btn" data-v="ipad">Abrir no iPad</span></div>
+      <span class="btn pri" id="sitesave" style="margin-left:0">Adicionar</span><span class="btn" id="sitecancel">Cancelar</span>
+    </div>
+    <h2>Tela inicial</h2>
+    <div id="homes"><span class="btn" data-v="grid" style="margin-left:0">Gadgets + favoritos</span><span class="btn" data-v="screen">Tela do computador + barra de atalhos</span></div>
+    <h2>Wallpaper</h2>
+    <div id="walls"></div>
+    <label class="btn" id="wallpick" for="wallfile" style="margin-left:0">Escolher foto</label><input type="file" id="wallfile" accept="image/*">
+    <h2>Tamanho dos bot&otilde;es</h2>
+    <div id="sizes"><span class="btn" data-v="s" style="margin-left:0">Pequeno</span><span class="btn" data-v="m">M&eacute;dio</span><span class="btn" data-v="l">Grande</span></div>
+    <h2>Cor de destaque</h2>
+    <div id="accents"></div>
+    <h2>Qualidade da aba Tela</h2>
+    <div id="quals"><span class="btn" data-v="fast" style="margin-left:0">R&aacute;pida</span><span class="btn" data-v="balanced">Equilibrada</span><span class="btn" data-v="sharp">N&iacute;tida</span></div>
+    <h2>Encaixe da tela do computador</h2>
+    <div id="fits"><span class="btn" data-v="contain" style="margin-left:0">Inteira (com bordas)</span><span class="btn" data-v="cover">Preencher (corta as sobras)</span><span class="btn" data-v="fill">Esticar</span></div>
+    <h2>Previs&atilde;o do tempo</h2>
+    <input class="field" id="city" type="text" placeholder="Sua cidade (ex.: S&atilde;o Paulo)" autocomplete="off" autocorrect="off"><span class="btn pri" id="citysave">Salvar</span>
+    <h2>Fotos do gadget</h2>
+    <div class="hint" id="photoinfo"></div>
+    <label class="btn" for="photofile" style="margin-left:0">Adicionar foto do iPad</label><input type="file" id="photofile" accept="image/*"><span class="btn" id="photoclear">Remover fotos enviadas</span>
+    <h2>Acesso remoto (outro Wi-Fi)</h2>
+    <div class="hint" id="remoteinfo"></div>
+    <span class="btn" id="remotebtn" style="margin-left:0">Ativar</span>
+    <h2>Toque</h2>
+    <div id="diag"></div>
+    <h2>Sobre</h2>
+    <div class="hint">Streampad &mdash; painel e controle para Windows no iPad.</div>
+  </div>
+</div>
+<div id="favbar"></div>
+<div id="sidehandle">&lsaquo;</div>
+<div id="sidebar"><div id="sidefavs"></div><div id="sidebtns"><span id="sb-key">Teclado</span><span id="sb-touch">Toque</span><span id="sb-exit">Sair</span></div></div>
+<input id="kbd" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+<div id="keyrow"><span data-key="esc">Esc</span><span data-key="tab">Tab</span><span data-key="left">&larr;</span><span data-key="up">&uarr;</span><span data-key="down">&darr;</span><span data-key="right">&rarr;</span><span data-key="enter">Enter</span><span data-key="close">Fechar</span></div>
+<div id="picker"><div id="pbox"><div id="phead"><div id="ptitle"></div><span class="btn" id="pclose">Fechar</span></div><div id="plist"></div></div></div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  var KEY = (location.search.match(/[?&]k=([^&]+)/) || [])[1] || '';
+  var K = encodeURIComponent(KEY);
+  var COLORS = ['#2f6fed', '#0d9488', '#c2410c', '#7c3aed', '#be185d', '#4d7c0f', '#b45309'];
+  var KIND = { app: 'App', shortcut: 'Atalho', url: 'Site' };
+  var GRAD = {
+    g1: 'linear-gradient(135deg, #1e3a8a, #0e0f12 75%)',
+    g2: 'linear-gradient(135deg, #134e4a, #0e0f12 75%)',
+    g3: 'linear-gradient(135deg, #4c1d95, #0e0f12 75%)',
+    g4: 'linear-gradient(135deg, #7c2d12, #0e0f12 75%)'
+  };
+  var accentColor = '#2f6fed';
+  var data = { favorites: [], shortcuts: [], apps: [], settings: { favorites: [], size: 'm', accent: '#2f6fed', quality: 'balanced', home: 'grid', wallpaper: 'none', fit: 'contain', display: 1, city: '', remote: false }, accents: [], wallv: 0, diag: {}, photos: 0, photov: '', remote: null };
+
+  function flag(name, on, el) {
+    var target = el || document.body;
+    if (on) target.classList.add(name); else target.classList.remove(name);
+  }
+  var tab = 'favorites';
+  function $(id) { return document.getElementById(id); }
+  var _lastTouch = 0;
+  function fastTap(el, fn) {
+    var sx = 0, sy = 0, moved = false;
+    el.addEventListener('touchstart', function (e) {
+      var t = e.touches && e.touches[0];
+      if (t) { sx = t.clientX; sy = t.clientY; }
+      moved = false;
+      el.classList.add('tap');
+    }, false);
+    el.addEventListener('touchmove', function (e) {
+      var t = e.touches && e.touches[0];
+      if (t && (Math.abs(t.clientX - sx) > 12 || Math.abs(t.clientY - sy) > 12)) {
+        moved = true;
+        el.classList.remove('tap');
+      }
+    }, false);
+    el.addEventListener('touchcancel', function () {
+      el.classList.remove('tap');
+    }, false);
+    el.addEventListener('touchend', function (e) {
+      el.classList.remove('tap');
+      if (!moved) {
+        _lastTouch = Date.now();
+        e.preventDefault();
+        fn.call(el, e);
+      }
+    }, false);
+    el.onclick = function (e) {
+      if (Date.now() - _lastTouch < 600) return;
+      fn.call(el, e);
+    };
+  }
+  var grid = $('grid'), empty = $('empty'), toastEl = $('toast');
+  var screenEl = $('screen'), shot = $('shot'), smsg = $('smsg'), custom = $('custom');
+  var toastTimer;
+
+  /* Sistema dinâmico de cor de destaque 100% compatível com iOS 9 (sem CSS custom properties) */
+  function setAccent(color) {
+    if (!color) return;
+    accentColor = color;
+    var st = $('accent-css');
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'accent-css';
+      document.head.appendChild(st);
+    }
+    st.textContent = '.tab.on, .btn.pri, .btn.on, #disp span.on, #sidebtns span.on, #sb-touch.on, .sbar i, body.wall .tab.on, #keyrow span:active { background: ' + color + ' !important; }\n' +
+      '#toast:not(.err) { background: ' + color + ' !important; }\n';
+  }
+
+  function toast(msg, err) {
+    toastEl.textContent = msg;
+    toastEl.className = 'show' + (err ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.className = err ? 'err' : ''; }, 1600);
+  }
+
+  function request(method, path, body, done) {
+    var x = new XMLHttpRequest();
+    x.open(method, path + '?k=' + K, true);
+    x.timeout = 15000;
+    x.onload = function () {
+      var r = null;
+      try { r = JSON.parse(x.responseText); } catch (e) {}
+      done(x.status === 200 ? r : null, r);
+    };
+    x.onerror = x.ontimeout = function () { done(null, null); };
+    if (body) { x.setRequestHeader('Content-Type', 'application/json'); x.send(JSON.stringify(body)); }
+    else { x.send(); }
+  }
+
+  function run(body, label) {
+    request('POST', '/api/run', body, function (ok, raw) {
+      if (ok && ok.ok) { if (label) toast(label); }
+      else { toast(raw && raw.error ? 'Erro: ' + raw.error : 'Computador n\u00e3o respondeu', true); }
+    });
+  }
+
+  function letterIcon(name) {
+    var d = document.createElement('div');
+    var sum = 0, i;
+    for (i = 0; i < name.length; i++) sum += name.charCodeAt(i);
+    d.className = 'ico letter';
+    d.style.background = COLORS[sum % COLORS.length];
+    d.textContent = name.charAt(0).toUpperCase();
+    return d;
+  }
+
+  function tile(name, iconId, missing, onTap, cls) {
+    var t = document.createElement('div');
+    t.className = (cls || 'tile') + (missing ? ' missing' : '');
+    if (iconId) {
+      var img = document.createElement('img');
+      img.className = 'ico';
+      img.onerror = function () {
+        if (img.parentNode === t) {
+          t.replaceChild(letterIcon(name), img);
+        }
+      };
+      img.src = '/icon/' + iconId + '?k=' + K;
+      t.appendChild(img);
+    } else {
+      t.appendChild(letterIcon(name));
+    }
+    var n = document.createElement('div');
+    n.className = 'name';
+    n.textContent = name;
+    t.appendChild(n);
+    fastTap(t, onTap);
+    return t;
+  }
+
+  /* ---------- aba Tela (Segunda tela / Controle remoto) ---------- */
+  var disp = 1, seq = 0, gen = 0, frameTimer, currentBlobUrl = null;
+
+  /* Ajuste de escala perfeito para iOS 9 que não suporta object-fit */
+  function fitShot() {
+    var sw = screenEl.clientWidth, sh = screenEl.clientHeight;
+    var nw = shot.naturalWidth, nh = shot.naturalHeight;
+    if (!sw || !sh || !nw || !nh) return;
+    var fit = (data.settings && data.settings.fit) || 'contain';
+    var w, h, l, t;
+    if (fit === 'fill') {
+      w = sw; h = sh; l = 0; t = 0;
+    } else {
+      var sc = fit === 'cover' ? Math.max(sw / nw, sh / nh) : Math.min(sw / nw, sh / nh);
+      w = Math.round(nw * sc);
+      h = Math.round(nh * sc);
+      l = Math.round((sw - w) / 2);
+      t = Math.round((sh - h) / 2);
+    }
+    shot.style.width = w + 'px';
+    shot.style.height = h + 'px';
+    shot.style.left = l + 'px';
+    shot.style.top = t + 'px';
+  }
+  window.addEventListener('resize', fitShot, false);
+
+  function wantScreen() {
+    return tab === 'screen' || (tab === 'favorites' && data.settings && data.settings.home === 'screen');
+  }
+
+  function frameLoop(g) {
+    if (g !== gen || !wantScreen()) return;
+    var x = new XMLHttpRequest();
+    x.open('GET', '/screen.jpg?k=' + K + '&d=' + disp + '&after=' + seq, true);
+    x.responseType = 'blob';
+    x.timeout = 8000;
+    function retry() {
+      if (g !== gen || !wantScreen()) return;
+      shot.style.visibility = 'hidden';
+      if (disp > 1 && data.monitor_count === 1) {
+        smsg.innerHTML = 'O Windows est\u00e1 com apenas <b>1 monitor</b> ativo.<br><br>' +
+          'Para usar como <b>Segunda Tela estendida</b> (onde voc\u00ea arrasta janelas para o iPad), execute o arquivo <b>Ativar Segunda Tela Virtual.bat</b> no computador.<br><br>' +
+          '<span class="btn pri" id="see-t1" style="display:inline-block;margin-top:8px">Ver Tela 1 (Espelho)</span>';
+        var b1 = $('see-t1');
+        if (b1) {
+          b1.onclick = function () {
+            disp = 1;
+            renderDisplays();
+            startScreen();
+          };
+        }
+      } else {
+        smsg.textContent = 'Sem imagem da Tela ' + disp + '. Escolha outra tela.';
+      }
+      smsg.style.display = 'block';
+      frameTimer = setTimeout(function () { frameLoop(g); }, 2500);
+    }
+    x.onload = function () {
+      if (g !== gen || !wantScreen()) return;
+      if (x.status !== 200 || !x.response) { retry(); return; }
+      var s = parseInt(x.getResponseHeader('X-Seq'), 10);
+      var c = (x.getResponseHeader('X-Cursor') || '').split(',');
+      if (c.length === 2) placeCursor(parseFloat(c[0]), parseFloat(c[1])); else $('cur').style.display = 'none';
+      if (s) seq = s;
+
+      var prevUrl = currentBlobUrl;
+      currentBlobUrl = URL.createObjectURL(x.response);
+      shot.onload = function () {
+        fitShot();
+        smsg.style.display = 'none';
+        shot.style.visibility = 'visible';
+        if (prevUrl) { try { URL.revokeObjectURL(prevUrl); } catch (e) {} }
+      };
+      shot.src = currentBlobUrl;
+      frameTimer = setTimeout(function () { frameLoop(g); }, 0);
+    };
+    x.onerror = x.ontimeout = retry;
+    x.send();
+  }
+  function startScreen() { clearTimeout(frameTimer); gen++; frameLoop(gen); }
+  function stopScreen() { clearTimeout(frameTimer); gen++; }
+
+  var touchOn = false, tStart = null, q = [], busy = false, sideTimer;
+
+  function pump() {
+    if (busy || !q.length) return;
+    busy = true;
+    request('POST', '/api/run', q.shift(), function (ok, raw) {
+      busy = false;
+      if (!(ok && ok.ok)) {
+        q = [];
+        toast(raw && raw.error ? 'Erro: ' + raw.error : 'Computador não respondeu', true);
+      }
+      pump();
+    });
+  }
+  function enqueue(op) {
+    var last = q[q.length - 1];
+    if (last && op.kind === 'mouse' && op.phase === 'move' && last.kind === 'mouse' && last.phase === 'move') q[q.length - 1] = op;
+    else if (last && op.kind === 'key' && op.text && last.kind === 'key' && last.text) last.text += op.text;
+    else q.push(op);
+    pump();
+  }
+
+  function setTouch(on) {
+    touchOn = on;
+    $('touchbtn').textContent = 'Toque: ' + (on ? 'ligado' : 'desligado');
+    $('touchbtn').className = 'sep' + (on ? ' on' : '');
+    $('sb-touch').className = on ? 'on' : '';
+  }
+  function showSide(on) {
+    flag('side', on);
+    $('sidehandle').innerHTML = on ? '&rsaquo;' : '&lsaquo;';
+    clearTimeout(sideTimer);
+    if (on) { renderSide(); armSide(); }
+  }
+  function armSide() {
+    clearTimeout(sideTimer);
+    sideTimer = setTimeout(function () { showSide(false); }, 6000);
+  }
+  function setFull(on) {
+    flag('full', on);
+    if (!on) showSide(false);
+    setTimeout(fitShot, 50);
+  }
+  fastTap($('fullbtn'), function () { setFull(true); });
+  fastTap($('touchbtn'), function () { setTouch(!touchOn); });
+
+  function frac(cx, cy, clamp) {
+    var b = shot.getBoundingClientRect();
+    if (!b || !b.width || !b.height) return null;
+    var fx = (cx - b.left) / b.width;
+    var fy = (cy - b.top) / b.height;
+    if (clamp) {
+      fx = Math.max(0, Math.min(1, fx));
+      fy = Math.max(0, Math.min(1, fy));
+    } else if (fx < 0 || fx > 1 || fy < 0 || fy > 1) {
+      return null;
+    }
+    return { x: fx, y: fy };
+  }
+  function placeCursor(fx, fy) {
+    var b = shot.getBoundingClientRect(), sr = screenEl.getBoundingClientRect(), cur = $('cur');
+    if (!b || isNaN(fx) || isNaN(fy)) { cur.style.display = 'none'; return; }
+    cur.style.left = (b.left - sr.left + fx * b.width - 3) + 'px';
+    cur.style.top = (b.top - sr.top + fy * b.height - 2) + 'px';
+    cur.style.display = 'block';
+  }
+  function mouseOp(phase, f, right) {
+    if (f) enqueue({ kind: 'mouse', phase: phase, d: disp, x: f.x, y: f.y, right: !!right });
+  }
+
+  shot.addEventListener('touchstart', function (e) {
+    if (!touchOn) return;
+    e.preventDefault();
+    var t = e.changedTouches[0];
+    tStart = { x: t.clientX, y: t.clientY, at: Date.now(), drag: false };
+    var f0 = frac(t.clientX, t.clientY, false);
+    if (f0) placeCursor(f0.x, f0.y);
+  }, false);
+
+  shot.addEventListener('touchmove', function (e) {
+    if (!touchOn || !tStart) return;
+    e.preventDefault();
+    var t = e.changedTouches[0], f;
+    if (!tStart.drag) {
+      if (Math.abs(t.clientX - tStart.x) < 14 && Math.abs(t.clientY - tStart.y) < 14) return;
+      f = frac(tStart.x, tStart.y, false);
+      if (!f) { tStart = null; return; }
+      tStart.drag = true;
+      mouseOp('down', f);
+    }
+    f = frac(t.clientX, t.clientY, true);
+    if (f) placeCursor(f.x, f.y);
+    mouseOp('move', f);
+  }, false);
+
+  function touchDone(e) {
+    if (!touchOn || !tStart) return;
+    e.preventDefault();
+    var t = e.changedTouches[0], st = tStart;
+    tStart = null;
+    if (st.drag) { mouseOp('up', frac(t.clientX, t.clientY, true)); return; }
+    mouseOp('click', frac(t.clientX, t.clientY, false), Date.now() - st.at > 550);
+  }
+  shot.addEventListener('touchend', touchDone, false);
+  shot.addEventListener('touchcancel', touchDone, false);
+  shot.addEventListener('mouseup', function (e) {
+    if (touchOn && !('ontouchstart' in window)) mouseOp('click', frac(e.clientX, e.clientY, false), e.button === 2);
+  }, false);
+
+  /* Teclado virtual */
+  var kbd = $('kbd');
+  function openKeys() { kbd.value = ' '; kbd.focus(); flag('keys', true); }
+  function closeKeys() { kbd.blur(); flag('keys', false); }
+  kbd.addEventListener('input', function () {
+    var v = kbd.value, t;
+    if (v === '') {
+      enqueue({ kind: 'key', key: 'backspace' });
+    } else if (v !== ' ') {
+      t = v.charAt(0) === ' ' ? v.slice(1) : v;
+      if (t) enqueue({ kind: 'key', text: t });
+    }
+    kbd.value = ' ';
+  }, false);
+  kbd.addEventListener('keydown', function (e) {
+    if (e.keyCode === 13) { e.preventDefault(); enqueue({ kind: 'key', key: 'enter' }); }
+  }, false);
+  kbd.addEventListener('blur', function () { flag('keys', false); }, false);
+  $('keybtn').onclick = openKeys;
+  var krow = document.querySelectorAll('#keyrow span'), ki;
+  function keyTap(e) {
+    e.preventDefault();
+    var k = this.getAttribute('data-key');
+    if (k === 'close') closeKeys(); else enqueue({ kind: 'key', key: k });
+  }
+  for (ki = 0; ki < krow.length; ki++) {
+    krow[ki].addEventListener('touchstart', keyTap, false);
+    krow[ki].addEventListener('mousedown', keyTap, false);
+  }
+
+  /* Barra lateral */
+  function renderSide() {
+    var box = $('sidefavs'), favs = data.favorites, i;
+    box.innerHTML = '';
+    for (i = 0; i < favs.length; i++) {
+      (function (item, idx) {
+        box.appendChild(tile(item.name, item.id || '', item.missing,
+          function () { favTap(item, idx); armSide(); }, 'mini'));
+      })(favs[i], i);
+    }
+  }
+  fastTap($('sidehandle'), function () { showSide(!document.body.classList.contains('side')); });
+  $('sidebar').addEventListener('touchstart', armSide, false);
+  fastTap($('sb-key'), function () { showSide(false); openKeys(); });
+  fastTap($('sb-touch'), function () { setTouch(!touchOn); });
+  fastTap($('sb-exit'), function () { closeKeys(); setFull(false); });
+
+  function renderDisplays() {
+    var box = $('disp-btns');
+    if (!box) return;
+    box.innerHTML = '';
+    var mons = data.monitors || [{ id: 1, name: 'Tela 1 (Principal)' }];
+    if (!data.settings.display && mons.length >= 2 && disp === 1) {
+      disp = 2;
+    }
+    for (var i = 0; i < mons.length; i++) {
+      (function (m) {
+        var sp = document.createElement('span');
+        sp.setAttribute('data-d', m.id);
+        sp.className = (m.id === disp) ? 'on' : '';
+        sp.textContent = m.name;
+        fastTap(sp, function () {
+          var bs = box.querySelectorAll('span[data-d]'), j;
+          for (j = 0; j < bs.length; j++) bs[j].className = '';
+          this.className = 'on';
+          disp = m.id;
+          startScreen();
+          if (data.settings.display !== disp) { data.settings.display = disp; save(); }
+        });
+        box.appendChild(sp);
+      })(mons[i]);
+    }
+  }
+
+  /* ---------- aba Configurações ---------- */
+  function save(msg) {
+    request('POST', '/api/config', data.settings, function (r) {
+      if (r && r.ok) { data = r; applySettings(); renderCustom(); if (msg) toast(msg); }
+      else { toast('Não consegui salvar', true); }
+    });
+  }
+
+  function applySettings() {
+    var s = data.settings;
+    var w = s.wallpaper;
+    setAccent(s.accent);
+    grid.className = 'sz-' + s.size;
+    document.body.style.backgroundImage = w === 'photo'
+      ? 'url(/wallpaper.jpg?k=' + K + '&v=' + data.wallv + ')' : (GRAD[w] || 'none');
+    flag('wall', w !== 'none');
+    fitShot();
+    if (s.display && s.display !== disp) {
+      disp = s.display;
+      if (screenOn) startScreen();
+    }
+    renderDisplays();
+  }
+
+  function mark(containerId, value) {
+    var els = document.querySelectorAll('#' + containerId + ' .btn'), i;
+    for (i = 0; i < els.length; i++) {
+      els[i].className = 'btn' + (els[i].getAttribute('data-v') === value ? ' on' : '');
+    }
+  }
+
+  function smallBtn(label, onTap) {
+    var b = document.createElement('span');
+    b.className = 'btn';
+    b.textContent = label;
+    b.onclick = onTap;
+    return b;
+  }
+
+  function renderCustom() {
+    var favs = data.settings.favorites, list = $('favlist'), i;
+    list.innerHTML = '';
+    for (i = 0; i < favs.length; i++) {
+      (function (idx) {
+        var f = favs[idx];
+        var row = document.createElement('div');
+        row.className = 'row';
+        var n = document.createElement('div');
+        n.className = 'rn';
+        n.textContent = f.name;
+        var k = document.createElement('div');
+        k.className = 'rk';
+        k.textContent = KIND[f.kind] || '';
+        row.appendChild(n);
+        row.appendChild(k);
+        row.appendChild(smallBtn('\u2191', function () {
+          if (idx === 0) return;
+          favs.splice(idx - 1, 0, favs.splice(idx, 1)[0]);
+          save();
+        }));
+        row.appendChild(smallBtn('\u2193', function () {
+          if (idx === favs.length - 1) return;
+          favs.splice(idx + 1, 0, favs.splice(idx, 1)[0]);
+          save();
+        }));
+        row.appendChild(smallBtn('Remover', function () {
+          favs.splice(idx, 1);
+          save();
+        }));
+        list.appendChild(row);
+      })(i);
+    }
+    if (!favs.length) {
+      list.innerHTML = '<div style="color:#8b8e97;padding:6px 2px 10px">Nenhum favorito. Adicione abaixo.</div>';
+    }
+    mark('sizes', data.settings.size);
+    mark('quals', data.settings.quality);
+    mark('homes', data.settings.home);
+    mark('fits', data.settings.fit);
+    if (document.activeElement !== $('city')) $('city').value = data.settings.city || '';
+    $('photoinfo').textContent = (data.photos || 0) + ' foto(s) no slideshow. Voc\u00ea tamb\u00e9m pode colocar imagens nesta pasta do computador: ' + (data.photo_dir || '');
+    renderRemote();
+    var walls = $('walls'), names = ['none', 'g1', 'g2', 'g3', 'g4'];
+    walls.innerHTML = '';
+    for (i = 0; i < names.length; i++) {
+      (function (w) {
+        var sw = document.createElement('span');
+        sw.className = 'sw' + (w === data.settings.wallpaper ? ' on' : '');
+        sw.style.background = GRAD[w] || '#0e0f12';
+        if (w === 'none' && w !== data.settings.wallpaper) sw.style.borderColor = '#3a3e48';
+        sw.onclick = function () { data.settings.wallpaper = w; save(); };
+        walls.appendChild(sw);
+      })(names[i]);
+    }
+    $('wallpick').className = 'btn' + (data.settings.wallpaper === 'photo' ? ' on' : '');
+    var dg = data.diag || {};
+    $('diag').textContent = dg.touch === true ? 'Toque e teclado no Windows: ativados e prontos.'
+      : 'Toque e teclado: indispon\u00edveis neste computador.';
+    var box = $('accents');
+    box.innerHTML = '';
+    for (i = 0; i < data.accents.length; i++) {
+      (function (color) {
+        var sw = document.createElement('span');
+        sw.className = 'sw' + (color === data.settings.accent ? ' on' : '');
+        sw.style.background = color;
+        sw.onclick = function () { data.settings.accent = color; save(); };
+        box.appendChild(sw);
+      })(data.accents[i]);
+    }
+  }
+
+  function hasFav(kind, name) {
+    var favs = data.settings.favorites, i;
+    for (i = 0; i < favs.length; i++) {
+      if (favs[i].kind === kind && favs[i].name.toLowerCase() === name.toLowerCase()) return true;
+    }
+    return false;
+  }
+
+  function favFull() {
+    var max = data.max_favs || 6;
+    if (data.settings.favorites.length < max) return false;
+    toast('Limite de ' + max + ' favoritos. Remova um para adicionar outro.', true);
+    return true;
+  }
+
+  function openPicker(title, names, kind) {
+    var list = $('plist'), i, count = 0;
+    if (favFull()) return;
+    $('ptitle').textContent = title;
+    list.innerHTML = '';
+    list.scrollTop = 0;
+    for (i = 0; i < names.length; i++) {
+      if (hasFav(kind, names[i])) continue;
+      count++;
+      (function (name) {
+        var it = document.createElement('div');
+        it.className = 'pitem';
+        it.textContent = name;
+        it.onclick = function () {
+          data.settings.favorites.push({ kind: kind, name: name });
+          $('picker').style.display = 'none';
+          save(name + ' adicionado');
+        };
+        list.appendChild(it);
+      })(names[i]);
+    }
+    if (!count) {
+      list.innerHTML = '<div style="color:#8b8e97;padding:20px 10px;line-height:1.5">' +
+        (kind === 'shortcut' ? 'Nenhum atalho para adicionar. Coloque arquivos (.lnk, .bat, .url) na pasta Atalhos do Streampad.' : 'Nada para adicionar.') + '</div>';
+    }
+    $('picker').style.display = 'block';
+  }
+
+  $('pclose').onclick = function () { $('picker').style.display = 'none'; };
+  $('addapp').onclick = function () {
+    var names = [], i;
+    for (i = 0; i < data.apps.length; i++) names.push(data.apps[i].name);
+    openPicker('Adicionar app do Windows', names, 'app');
+  };
+  $('addshort').onclick = function () { openPicker('Adicionar atalho', data.shortcuts, 'shortcut'); };
+  $('addsite').onclick = function () { if (!favFull()) $('siteform').style.display = 'block'; };
+  $('sitecancel').onclick = function () { $('siteform').style.display = 'none'; };
+  $('sitesave').onclick = function () {
+    var name = $('sitename').value.replace(/^\s+|\s+$/g, '');
+    var url = $('siteurl').value.replace(/^\s+|\s+$/g, '');
+    if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+    if (!name || !url || /\s/.test(url)) { toast('Preencha o nome e o endereço', true); return; }
+    data.settings.favorites.push({ kind: 'url', name: name, url: url, where: siteWhere });
+    $('sitename').value = '';
+    $('siteurl').value = '';
+    $('sitename').blur();
+    $('siteurl').blur();
+    $('siteform').style.display = 'none';
+    save(name + ' adicionado');
+  };
+  function choice(containerId, field) {
+    var els = document.querySelectorAll('#' + containerId + ' .btn'), i;
+    for (i = 0; i < els.length; i++) {
+      els[i].onclick = function () { data.settings[field] = this.getAttribute('data-v'); save(); };
+    }
+  }
+  choice('sizes', 'size');
+  choice('quals', 'quality');
+  choice('homes', 'home');
+  choice('fits', 'fit');
+
+  var siteWhere = 'pc', sw = document.querySelectorAll('#sitewhere .btn'), swi;
+  for (swi = 0; swi < sw.length; swi++) {
+    sw[swi].onclick = function () {
+      var j;
+      siteWhere = this.getAttribute('data-v');
+      for (j = 0; j < sw.length; j++) {
+        sw[j].className = 'btn' + (sw[j] === this ? ' on' : '');
+      }
+    };
+  }
+
+  $('citysave').onclick = function () {
+    data.settings.city = $('city').value.replace(/^\s+|\s+$/g, '');
+    $('city').blur();
+    wxAt = 0;
+    save('Cidade salva');
+  };
+
+  function shrink(file, done) {
+    var rd = new FileReader();
+    rd.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var sc = Math.min(1, 1400 / Math.max(im.width, im.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(im.width * sc);
+        c.height = Math.round(im.height * sc);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        done(c.toDataURL('image/jpeg', 0.8));
+      };
+      im.onerror = function () { toast('N\u00e3o consegui abrir a foto', true); };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  }
+  function afterPhotos(r, msg) {
+    if (r && r.ok) { data = r; renderCustom(); photoAt = -1; toast(msg); }
+    else { toast('N\u00e3o deu certo', true); }
+  }
+  $('photofile').onchange = function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    toast('Enviando a foto...');
+    shrink(f, function (url) {
+      request('POST', '/api/photo', { image: url }, function (r) { afterPhotos(r, 'Foto adicionada'); });
+    });
+    this.value = '';
+  };
+  $('photoclear').onclick = function () {
+    request('POST', '/api/photos_clear', {}, function (r) { afterPhotos(r, 'Fotos enviadas removidas'); });
+  };
+
+  function renderRemote() {
+    var r = data.remote, info = $('remoteinfo'), btn = $('remotebtn');
+    btn.style.display = '';
+    if (!r) {
+      info.textContent = 'Esta op\u00e7\u00e3o s\u00f3 pode ser alterada com o iPad na mesma rede do computador.';
+      btn.style.display = 'none';
+    } else if (!r.installed) {
+      info.textContent = 'Para usar fora de casa, instale antes o cloudflared no Windows:\nwinget install Cloudflare.cloudflared\nDepois volte aqui para ativar.';
+      btn.style.display = 'none';
+    } else if (!r.enabled) {
+      info.textContent = 'Desligado. Ao ativar, o computador cria um endere\u00e7o seguro https para abrir o painel de qualquer rede.';
+      btn.textContent = 'Ativar';
+      btn.className = 'btn pri';
+    } else {
+      info.textContent = r.url
+        ? 'Ligado. Fora de casa, abra este endere\u00e7o no Safari do iPad:\n' + r.url + '/?k=' + r.token + '\nEle muda sempre que o computador reinicia. Quem tiver esse endere\u00e7o controla o computador: n\u00e3o compartilhe.'
+        : 'Ligando... aguarde alguns segundos.';
+      btn.textContent = 'Desativar';
+      btn.className = 'btn';
+    }
+  }
+  $('remotebtn').onclick = function () {
+    data.settings.remote = !(data.remote && data.remote.enabled);
+    save();
+    setTimeout(load, 4000);
+    setTimeout(load, 9000);
+  };
+  $('wallfile').onchange = function () {
+    var f = this.files && this.files[0], rd;
+    if (!f) return;
+    rd = new FileReader();
+    rd.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var sc = Math.min(1, 1600 / Math.max(im.width, im.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(im.width * sc);
+        c.height = Math.round(im.height * sc);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        toast('Enviando a foto...');
+        request('POST', '/api/wallpaper', { image: c.toDataURL('image/jpeg', 0.8) }, function (r) {
+          if (r && r.ok) { data = r; applySettings(); renderCustom(); toast('Wallpaper trocado'); }
+          else { toast('N\u00e3o consegui enviar a foto', true); }
+        });
+      };
+      im.onerror = function () { toast('N\u00e3o consegui abrir a foto', true); };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+    this.value = '';
+  };
+
+  /* ---------- Grade e tela inicial ---------- */
+  var screenOn = false;
+  var BAR_ACTS = [['vol_down', 'Vol \u2212'], ['mute', 'Mudo'], ['vol_up', 'Vol +']];
+
+  function favTap(item, idx) {
+    if (item.missing) { toast(item.name + ' n\u00e3o foi encontrado no computador', true); return; }
+    if (item.kind === 'url' && item.where === 'ipad') { window.location.href = item.url; return; }
+    run({ kind: 'fav', index: idx }, (item.kind === 'shortcut' ? 'Rodando ' : 'Abrindo ') + item.name);
+  }
+
+  function renderFavbar() {
+    var bar = document.createElement('div'), favs = data.favorites, i, sep;
+    bar.id = 'dock';
+    $('favbar').innerHTML = '';
+    $('favbar').appendChild(bar);
+    for (i = 0; i < favs.length; i++) {
+      (function (item, idx) {
+        bar.appendChild(tile(item.name, item.id || '', item.missing,
+          function () { favTap(item, idx); }, 'mini'));
+      })(favs[i], i);
+    }
+    sep = document.createElement('span');
+    sep.className = 'dsep';
+    bar.appendChild(sep);
+    for (i = 0; i < BAR_ACTS.length; i++) {
+      (function (act) {
+        var m = document.createElement('div'), ic = document.createElement('div');
+        m.className = 'mini';
+        ic.className = 'ico txt';
+        ic.textContent = act[1];
+        m.appendChild(ic);
+        m.onclick = function () { run({ kind: 'action', id: act[0] }, ''); };
+        bar.appendChild(m);
+      })(BAR_ACTS[i]);
+    }
+  }
+
+  function render() {
+    var home = tab === 'favorites' && data.settings.home === 'screen';
+    var want = tab === 'screen' || home, list, i;
+    flag('homebar', home);
+    screenEl.style.display = want ? 'block' : 'none';
+    custom.style.display = tab === 'custom' ? 'block' : 'none';
+    grid.style.display = (want || tab === 'custom') ? 'none' : '-webkit-flex';
+    if (grid.style.display !== 'none') grid.style.display = 'flex';
+
+    var showGadgets = (tab === 'favorites' && !home);
+    flag('show', showGadgets, $('gadgets'));
+
+    empty.style.display = 'none';
+    if (want && !screenOn) { screenOn = true; startScreen(); }
+    if (!want && screenOn) { screenOn = false; stopScreen(); closeKeys(); setFull(false); }
+    if (document.body.classList.contains('side')) renderSide();
+    if (home) renderFavbar();
+    if (want) return;
+    if (tab === 'custom') { renderCustom(); return; }
+    list = data[tab] || [];
+    grid.innerHTML = '';
+    for (i = 0; i < list.length; i++) {
+      (function (item, idx) {
+        if (tab === 'shortcuts') {
+          var sId = '';
+          if (data.shortcut_items) {
+            for (var si = 0; si < data.shortcut_items.length; si++) {
+              if (data.shortcut_items[si].name === item) { sId = data.shortcut_items[si].id; break; }
+            }
+          }
+          grid.appendChild(tile(item, sId, false, function () {
+            run({ kind: 'shortcut', name: item }, 'Rodando ' + item);
+          }));
+        } else if (tab === 'favorites') {
+          grid.appendChild(tile(item.name, item.id || '', item.missing,
+            function () { favTap(item, idx); }));
+        } else {
+          grid.appendChild(tile(item.name, item.id, false, function () {
+            run({ kind: 'app', id: item.id }, 'Abrindo ' + item.name);
+          }));
+        }
+      })(list[i], i);
+    }
+    if (!list.length) {
+      empty.textContent = tab === 'shortcuts'
+        ? 'Nenhum atalho ainda. No computador, coloque arquivos (.lnk, .bat, .url) nesta pasta e eles aparecem aqui: ' + ((data.diag || {}).shortcut_dir || '')
+        : (tab === 'favorites' ? 'Nenhum favorito. Adicione na aba Configura\u00e7\u00f5es.' : 'Nada para mostrar.');
+      empty.style.display = 'block';
+    }
+  }
+
+  /* ---------- Gadgets da tela inicial ---------- */
+  var DAYS = ['domingo', 'segunda-feira', 'ter\u00e7a-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 's\u00e1bado'];
+  var MONTHS = ['janeiro', 'fevereiro', 'mar\u00e7o', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var note = $('note'), noteTimer;
+
+  function statRow(id, pct, text) {
+    $(id + '-b').style.width = (pct === null || pct === undefined ? 0 : pct) + '%';
+    $(id + '-t').textContent = text;
+  }
+  function loadStats() {
+    if (tab !== 'favorites' || data.settings.home === 'screen') return;
+    request('GET', '/api/stats', null, function (r) {
+      if (!r) return;
+      var d = r.disk;
+      statRow('cpu', r.cpu, r.cpu === undefined ? '\u2014' : r.cpu + '%');
+      statRow('mem', r.mem, r.mem === undefined ? '\u2014' : r.mem + '%');
+      statRow('disk', d ? d.pct : null, d ? d.free_gb + ' GB livres' : '\u2014');
+    });
+  }
+  setInterval(loadStats, 5000);
+
+  var WDAY = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 's\u00e1b'], wxAt = 0, wxCity = null;
+  function wxLook(code) {
+    if (code === 0) return ['\u2600\ufe0f', 'C\u00e9u limpo'];
+    if (code === 1 || code === 2) return ['\u26c5', 'Parcialmente nublado'];
+    if (code === 3) return ['\u2601\ufe0f', 'Nublado'];
+    if (code === 45 || code === 48) return ['\ud83c\udf2b', 'Neblina'];
+    if (code >= 51 && code <= 57) return ['\ud83c\udf26', 'Garoa'];
+    if (code >= 61 && code <= 67) return ['\ud83c\udf27', 'Chuva'];
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['\u2744\ufe0f', 'Neve'];
+    if (code >= 80 && code <= 82) return ['\ud83c\udf27', 'Pancadas de chuva'];
+    if (code >= 95) return ['\u26c8', 'Tempestade'];
+    return ['\u2601\ufe0f', ''];
+  }
+  function wxShow(w) {
+    var msg = $('wx-msg'), now = $('wx-now'), days = $('wx-days'), look, i, d, p, el, t0;
+    if (!w || !w.city || w.error || w.temp === null || w.temp === undefined) {
+      msg.textContent = !w || !w.city ? 'Defina sua cidade em Configura\u00e7\u00f5es para ver a previs\u00e3o do tempo.'
+        : 'N\u00e3o consegui buscar a previs\u00e3o de ' + w.city + '. Confira o nome da cidade e a internet do computador.';
+      msg.style.display = 'block'; now.style.display = 'none'; days.style.display = 'none';
+      return;
+    }
+    look = wxLook(w.code);
+    t0 = w.days && w.days[0];
+    $('wx-ico').textContent = look[0];
+    $('wx-temp').textContent = w.temp + '\u00b0';
+    $('wx-city').textContent = w.city;
+    $('wx-desc').textContent = look[1] + (t0 ? ' \u00b7 ' + t0.max + '\u00b0 / ' + t0.min + '\u00b0' : '');
+    days.innerHTML = '';
+    for (i = 1; i < (w.days || []).length; i++) {
+      d = w.days[i];
+      p = d.date.split('-');
+      el = document.createElement('div');
+      el.className = 'wx-day';
+      el.innerHTML = '<div></div><div class="e"></div><div></div><div class="r"></div>';
+      el.childNodes[0].textContent = WDAY[new Date(+p[0], +p[1] - 1, +p[2]).getDay()];
+      el.childNodes[1].textContent = wxLook(d.code)[0];
+      el.childNodes[2].textContent = d.max + '\u00b0 / ' + d.min + '\u00b0';
+      el.childNodes[3].textContent = d.rain === null || d.rain === undefined ? '' : 'chuva ' + d.rain + '%';
+      days.appendChild(el);
+    }
+    msg.style.display = 'none'; now.style.display = 'block'; days.style.display = '-webkit-flex';
+    days.style.display = 'flex';
+  }
+  function loadWeather() {
+    if (tab !== 'favorites' || data.settings.home === 'screen') return;
+    if (wxCity === data.settings.city && Date.now() - wxAt < 600000) return;
+    wxCity = data.settings.city;
+    wxAt = Date.now();
+    if (!wxCity) { wxShow(null); return; }
+    request('GET', '/api/weather', null, function (r) { if (r) wxShow(r); else wxAt = 0; });
+  }
+  setInterval(loadWeather, 30000);
+
+  var photoAt = -1, photoLayer = 0, photoStamp = '';
+  function photoTick() {
+    var n = data.photos || 0, im, url, a = $('ph-a'), b = $('ph-b');
+    if (tab !== 'favorites' || data.settings.home === 'screen') return;
+    $('ph-empty').style.display = n ? 'none' : 'block';
+    if (!n) { a.className = 'ph'; b.className = 'ph'; photoAt = -1; return; }
+    if (n === 1 && photoAt === 0 && photoStamp === data.photov) return;
+    photoStamp = data.photov;
+    photoAt = (photoAt + 1) % n;
+    url = '/photo/' + photoAt + '?k=' + K + '&v=' + data.photov;
+    im = new Image();
+    im.onload = function () {
+      var show = photoLayer ? a : b, hide = photoLayer ? b : a;
+      show.style.backgroundImage = 'url(' + url + ')';
+      show.className = 'ph on';
+      hide.className = 'ph';
+      photoLayer = photoLayer ? 0 : 1;
+    };
+    im.src = url;
+  }
+  setInterval(photoTick, 8000);
+
+  note.addEventListener('input', function () {
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function () {
+      data.note = note.value;
+      request('POST', '/api/note', { text: note.value }, function (r) {
+        if (!r) toast('Não consegui salvar a nota', true);
+      });
+    }, 800);
+  }, false);
+
+  function load() {
+    if (tab === 'screen') return;
+    request('GET', '/api/items', null, function (r) {
+      if (!r) return;
+      var changed = JSON.stringify(r) !== JSON.stringify(data);
+      if (!changed) return;
+      if (tab === 'custom' && ($('picker').style.display === 'block' || $('siteform').style.display === 'block')) return;
+      data = r;
+      if (document.activeElement !== note) note.value = r.note || '';
+      applySettings();
+      renderDisplays();
+      render();
+      loadStats();
+      loadWeather();
+      if (photoAt < 0 || photoStamp !== data.photov) photoTick();
+    });
+  }
+
+  var tabs = document.querySelectorAll('.tab'), i;
+  for (i = 0; i < tabs.length; i++) {
+    fastTap(tabs[i], function () {
+      var j;
+      for (j = 0; j < tabs.length; j++) tabs[j].className = 'tab';
+      this.className = 'tab on';
+      tab = this.getAttribute('data-tab');
+      $('main').scrollTop = 0;
+      render();
+      loadStats();
+      loadWeather();
+      if (photoAt < 0) photoTick();
+    });
+  }
+  var acts = document.querySelectorAll('[data-act]');
+  for (i = 0; i < acts.length; i++) {
+    fastTap(acts[i], function () { run({ kind: 'action', id: this.getAttribute('data-act') }, ''); });
+  }
+
+  function clock() {
+    var d = new Date(), h = d.getHours(), m = d.getMinutes();
+    var hm = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    $('g-time').textContent = hm;
+    $('g-date').textContent = DAYS[d.getDay()] + ', ' + d.getDate() + ' de ' + MONTHS[d.getMonth()];
+  }
+  clock();
+  setInterval(clock, 10000);
+  load();
+  setInterval(load, 30000);
+})();
+</script>
+</body>
+</html>

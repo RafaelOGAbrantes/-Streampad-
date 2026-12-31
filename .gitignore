@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Configuracao local (contem o codigo de acesso - nunca publicar)
+app/config.json
+config.json
+
+# Dados do usuario gerados em uso
+app/Atalhos/*
+!app/Atalhos/.gitkeep
+app/Fotos/*
+!app/Fotos/.gitkeep
+app/icones/*
+!app/icones/.gitkeep
+app/nota.txt
+app/wallpaper.jpg
+server.pid
