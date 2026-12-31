@@ -4,6 +4,8 @@ Transforme um iPad antigo — daqueles que a Apple já não atualiza mais — em
 
 O Streampad roda um servidor leve no PC (só biblioteca padrão do Python, sem instalar dependências) e serve uma página otimizada para o Safari antigo do iPad. Nada precisa ser instalado no iPad: é só abrir o endereço no navegador e adicionar à Tela de Início.
 
+![Dashboard do Streampad em um iPad antigo](docs/screenshot.svg)
+
 ## Funcionalidades
 
 - **Dashboard (tela inicial)** com gadgets:
